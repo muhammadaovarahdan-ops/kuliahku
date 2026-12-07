@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "54507199103",
+    "project_id": "kuliahku-c1630",
+    "storage_bucket": "kuliahku-c1630.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:54507199103:android:3b6f19f7f79212d2223d4a",
+        "android_client_info": {
+          "package_name": "com.example.kuliahku"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAXBDO5yVsJY73xmJrIo9KfAf_CXu8YA9M"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
