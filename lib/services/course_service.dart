@@ -27,14 +27,23 @@ class CourseService {
 
   Future<void> update(CourseModel c) => _col.doc(c.id).update(c.toMap());
 
-  /// Hapus mata kuliah beserta semua data terkait (jadwal).
-  /// Nanti ditambah juga untuk tugas.
+  /// Hapus mata kuliah beserta jadwal dan tugas terkait.
   Future<void> delete(String id) async {
     final batch = _db.batch();
 
-    final jadwal =
-        await _userDoc.collection('schedules').where('courseId', isEqualTo: id).get();
+    final jadwal = await _userDoc
+        .collection('schedules')
+        .where('courseId', isEqualTo: id)
+        .get();
     for (final d in jadwal.docs) {
+      batch.delete(d.reference);
+    }
+
+    final tugas = await _userDoc
+        .collection('tasks')
+        .where('courseId', isEqualTo: id)
+        .get();
+    for (final d in tugas.docs) {
       batch.delete(d.reference);
     }
 

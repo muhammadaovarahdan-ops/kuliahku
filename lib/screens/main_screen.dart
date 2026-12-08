@@ -3,6 +3,7 @@ import 'course_list_screen.dart';
 import 'home_screen.dart';
 import 'profile_screen.dart';
 import 'schedule_list_screen.dart';
+import 'task_list_screen.dart';
 
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
@@ -18,7 +19,7 @@ class _MainScreenState extends State<MainScreen> {
     HomeScreen(),
     CourseListScreen(),
     ScheduleListScreen(),
-    _Placeholder(title: 'Tugas'),
+    TaskListScreen(),
     ProfileScreen(),
   ];
 
@@ -38,19 +39,6 @@ class _MainScreenState extends State<MainScreen> {
           NavigationDestination(icon: Icon(Icons.person), label: 'Profil'),
         ],
       ),
-    );
-  }
-}
-
-class _Placeholder extends StatelessWidget {
-  final String title;
-  const _Placeholder({required this.title});
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: Text(title)),
-      body: Center(child: Text('Halaman $title (segera hadir)')),
     );
   }
 }
