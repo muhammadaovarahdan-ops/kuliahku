@@ -32,7 +32,7 @@ class _CourseListScreenState extends State<CourseListScreen> {
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Hapus mata kuliah?'),
-        content: Text('${c.nama} akan dihapus.'),
+        content: Text('${c.nama} akan dihapus beserta seluruh jadwalnya.'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),

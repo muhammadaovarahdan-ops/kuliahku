@@ -5,10 +5,13 @@ import '../models/course_model.dart';
 class CourseService {
   final FirebaseFirestore _db = FirebaseFirestore.instance;
 
-  CollectionReference<Map<String, dynamic>> get _col {
+  DocumentReference<Map<String, dynamic>> get _userDoc {
     final uid = FirebaseAuth.instance.currentUser!.uid;
-    return _db.collection('users').doc(uid).collection('courses');
+    return _db.collection('users').doc(uid);
   }
+
+  CollectionReference<Map<String, dynamic>> get _col =>
+      _userDoc.collection('courses');
 
   Stream<List<CourseModel>> streamCourses() {
     return _col.snapshots().map((snap) {
@@ -24,5 +27,18 @@ class CourseService {
 
   Future<void> update(CourseModel c) => _col.doc(c.id).update(c.toMap());
 
-  Future<void> delete(String id) => _col.doc(id).delete();
+  /// Hapus mata kuliah beserta semua data terkait (jadwal).
+  /// Nanti ditambah juga untuk tugas.
+  Future<void> delete(String id) async {
+    final batch = _db.batch();
+
+    final jadwal =
+        await _userDoc.collection('schedules').where('courseId', isEqualTo: id).get();
+    for (final d in jadwal.docs) {
+      batch.delete(d.reference);
+    }
+
+    batch.delete(_col.doc(id));
+    await batch.commit();
+  }
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'course_list_screen.dart';
 import 'home_screen.dart';
 import 'profile_screen.dart';
+import 'schedule_list_screen.dart';
 
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
@@ -16,7 +17,7 @@ class _MainScreenState extends State<MainScreen> {
   final _pages = const [
     HomeScreen(),
     CourseListScreen(),
-    _Placeholder(title: 'Jadwal'),
+    ScheduleListScreen(),
     _Placeholder(title: 'Tugas'),
     ProfileScreen(),
   ];
