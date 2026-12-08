@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/course_model.dart';
 import '../services/course_service.dart';
+import '../services/notification_service.dart';
 
 class CourseProvider extends ChangeNotifier {
   final CourseService _service = CourseService();
@@ -30,7 +31,10 @@ class CourseProvider extends ChangeNotifier {
 
   Future<bool> delete(String id) async {
     try {
-      await _service.delete(id);
+      final idTugas = await _service.delete(id);
+      for (final t in idTugas) {
+        await NotificationService.instance.cancelTask(t);
+      }
       return true;
     } catch (_) {
       return false;

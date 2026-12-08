@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import '../models/task_model.dart';
+import '../services/notification_service.dart';
 import '../services/task_service.dart';
 
 class TaskProvider extends ChangeNotifier {
   final TaskService _service = TaskService();
+  final NotificationService _notif = NotificationService.instance;
 
   bool _saving = false;
   bool get saving => _saving;
@@ -14,10 +16,18 @@ class TaskProvider extends ChangeNotifier {
     _saving = true;
     notifyListeners();
     try {
+      final String id;
       if (isEdit) {
         await _service.update(t);
+        id = t.id;
       } else {
-        await _service.add(t);
+        id = await _service.add(t);
+      }
+      if (t.selesai) {
+        await _notif.cancelTask(id);
+      } else {
+        await _notif.scheduleTask(
+            taskId: id, judul: t.judul, deadline: t.deadline);
       }
       return true;
     } catch (_) {
@@ -28,9 +38,15 @@ class TaskProvider extends ChangeNotifier {
     }
   }
 
-  Future<bool> setSelesai(String id, bool selesai) async {
+  Future<bool> setSelesai(TaskModel t, bool selesai) async {
     try {
-      await _service.setSelesai(id, selesai);
+      await _service.setSelesai(t.id, selesai);
+      if (selesai) {
+        await _notif.cancelTask(t.id);
+      } else {
+        await _notif.scheduleTask(
+            taskId: t.id, judul: t.judul, deadline: t.deadline);
+      }
       return true;
     } catch (_) {
       return false;
@@ -40,6 +56,7 @@ class TaskProvider extends ChangeNotifier {
   Future<bool> delete(String id) async {
     try {
       await _service.delete(id);
+      await _notif.cancelTask(id);
       return true;
     } catch (_) {
       return false;

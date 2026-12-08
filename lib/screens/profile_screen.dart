@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/auth_provider.dart';
+import '../services/notification_service.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -36,7 +37,8 @@ class ProfileScreen extends StatelessWidget {
         padding: const EdgeInsets.all(24),
         children: [
           const Center(
-              child: CircleAvatar(radius: 40, child: Icon(Icons.person, size: 40))),
+              child: CircleAvatar(
+                  radius: 40, child: Icon(Icons.person, size: 40))),
           const SizedBox(height: 16),
           Center(
             child: Text(user?.nama ?? '...',
@@ -44,6 +46,13 @@ class ProfileScreen extends StatelessWidget {
           ),
           Center(child: Text(user?.email ?? '')),
           const SizedBox(height: 32),
+          // TOMBOL UJI SEMENTARA, hapus sebelum build rilis
+          OutlinedButton.icon(
+            onPressed: () => NotificationService.instance.showTest(),
+            icon: const Icon(Icons.notifications_active),
+            label: const Text('Uji notifikasi'),
+          ),
+          const SizedBox(height: 12),
           OutlinedButton.icon(
             onPressed: () => _logout(context),
             icon: const Icon(Icons.logout),

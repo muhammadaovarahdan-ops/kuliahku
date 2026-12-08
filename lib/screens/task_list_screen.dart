@@ -168,7 +168,7 @@ class _TaskListScreenState extends State<TaskListScreen> {
         leading: Checkbox(
           value: t.selesai,
           onChanged: (v) =>
-              context.read<TaskProvider>().setSelesai(t.id, v ?? false),
+              context.read<TaskProvider>().setSelesai(t, v ?? false),
         ),
         title: Text(
           t.judul,
