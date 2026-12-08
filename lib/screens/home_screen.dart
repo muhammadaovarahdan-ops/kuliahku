@@ -13,7 +13,6 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
-    // Muat data user saat aplikasi dibuka ulang dalam keadaan sudah login
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<AuthProvider>().loadUserData();
     });
@@ -23,15 +22,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final auth = context.watch<AuthProvider>();
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('KuliahKu'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.logout),
-            onPressed: () => auth.logout(),
-          ),
-        ],
-      ),
+      appBar: AppBar(title: const Text('KuliahKu')),
       body: Center(
         child: Text('Halo, ${auth.userData?.nama ?? '...'}!'),
       ),
