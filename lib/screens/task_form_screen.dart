@@ -1,9 +1,12 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../models/course_model.dart';
 import '../models/task_model.dart';
 import '../providers/course_provider.dart';
 import '../providers/task_provider.dart';
+import '../services/photo_service.dart';
 import '../utils/format_util.dart';
 
 class TaskFormScreen extends StatefulWidget {
@@ -25,6 +28,10 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
   TimeOfDay? _jam;
   String _prioritas = 'Sedang';
 
+  String _fotoPath = '';
+  final List<String> _dipilih = []; // foto baru yang dipilih di layar ini
+  bool _tersimpan = false;
+
   bool get _isEdit => widget.task != null;
 
   @override
@@ -39,11 +46,18 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
       _tanggal = DateTime(t.deadline.year, t.deadline.month, t.deadline.day);
       _jam = TimeOfDay(hour: t.deadline.hour, minute: t.deadline.minute);
       _prioritas = t.prioritas;
+      _fotoPath = t.fotoPath;
     }
   }
 
   @override
   void dispose() {
+    // Kalau keluar tanpa menyimpan, hapus foto sementara yang sudah disalin.
+    if (!_tersimpan) {
+      for (final p in _dipilih) {
+        PhotoService.hapus(p);
+      }
+    }
     _judulC.dispose();
     _catatanC.dispose();
     super.dispose();
@@ -68,6 +82,37 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
     if (hasil != null) setState(() => _jam = hasil);
   }
 
+  Future<void> _menuFoto() async {
+    final sumber = await showModalBottomSheet<ImageSource>(
+      context: context,
+      builder: (ctx) => SafeArea(
+        child: Wrap(
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_camera),
+              title: const Text('Kamera'),
+              onTap: () => Navigator.pop(ctx, ImageSource.camera),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library),
+              title: const Text('Galeri'),
+              onTap: () => Navigator.pop(ctx, ImageSource.gallery),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (sumber == null) return;
+    final path = await PhotoService.ambil(sumber);
+    if (path == null || !mounted) return;
+    setState(() {
+      _fotoPath = path;
+      _dipilih.add(path);
+    });
+  }
+
+  void _hapusFoto() => setState(() => _fotoPath = '');
+
   void _pesan(String teks) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(teks)));
   }
@@ -88,11 +133,18 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
       prioritas: _prioritas,
       selesai: widget.task?.selesai ?? false,
       catatan: _catatanC.text.trim(),
-      fotoPath: widget.task?.fotoPath ?? '',
+      fotoPath: _fotoPath,
     );
     final ok = await provider.save(tugas, isEdit: _isEdit);
     if (!mounted) return;
     if (ok) {
+      _tersimpan = true;
+      // Hapus foto lama bila diganti/dihapus, dan foto sementara yang tak dipakai.
+      final lama = widget.task?.fotoPath ?? '';
+      if (lama.isNotEmpty && lama != _fotoPath) PhotoService.hapus(lama);
+      for (final p in _dipilih) {
+        if (p != _fotoPath) PhotoService.hapus(p);
+      }
       Navigator.pop(context);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -224,6 +276,49 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
                         ),
                         border: OutlineInputBorder(),
                       ),
+                    ),
+                    const SizedBox(height: 16),
+                    Text('Lampiran foto (opsional)',
+                        style: Theme.of(context).textTheme.labelLarge),
+                    const SizedBox(height: 8),
+                    if (_fotoPath.isNotEmpty) ...[
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: Image.file(
+                          File(_fotoPath),
+                          height: 200,
+                          width: double.infinity,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stack) =>
+                              const SizedBox(
+                            height: 80,
+                            child: Center(
+                                child: Text('Foto tidak dapat dimuat')),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: _menuFoto,
+                            icon: const Icon(Icons.add_a_photo),
+                            label: Text(_fotoPath.isEmpty
+                                ? 'Tambah foto'
+                                : 'Ganti foto'),
+                          ),
+                        ),
+                        if (_fotoPath.isNotEmpty) ...[
+                          const SizedBox(width: 12),
+                          OutlinedButton.icon(
+                            onPressed: _hapusFoto,
+                            icon: const Icon(Icons.delete_outline),
+                            label: const Text('Hapus'),
+                          ),
+                        ],
+                      ],
                     ),
                     const SizedBox(height: 24),
                     SizedBox(

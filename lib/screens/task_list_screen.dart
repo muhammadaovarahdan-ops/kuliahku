@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../models/course_model.dart';
@@ -5,6 +6,7 @@ import '../models/task_model.dart';
 import '../providers/course_provider.dart';
 import '../providers/task_provider.dart';
 import '../utils/format_util.dart';
+import 'photo_view_screen.dart';
 import 'task_form_screen.dart';
 
 class TaskListScreen extends StatefulWidget {
@@ -30,6 +32,13 @@ class _TaskListScreenState extends State<TaskListScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(builder: (_) => TaskFormScreen(task: t)),
+    );
+  }
+
+  void _lihatFoto(String path) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => PhotoViewScreen(path: path)),
     );
   }
 
@@ -63,7 +72,7 @@ class _TaskListScreenState extends State<TaskListScreen> {
       ),
     );
     if (yes != true || !mounted) return;
-    final ok = await context.read<TaskProvider>().delete(t.id);
+    final ok = await context.read<TaskProvider>().delete(t);
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(ok ? 'Tugas dihapus' : 'Gagal menghapus')),
@@ -161,6 +170,7 @@ class _TaskListScreenState extends State<TaskListScreen> {
     final warnaDeadline = terlambat
         ? Theme.of(context).colorScheme.error
         : Theme.of(context).textTheme.bodySmall?.color;
+    final adaFoto = t.fotoPath.isNotEmpty && File(t.fotoPath).existsSync();
 
     return Card(
       child: ListTile(
@@ -186,6 +196,22 @@ class _TaskListScreenState extends State<TaskListScreen> {
               '${t.selesai ? '' : ' • ${sisaWaktu(t.deadline)}'}',
               style: TextStyle(color: warnaDeadline),
             ),
+            if (adaFoto) ...[
+              const SizedBox(height: 8),
+              GestureDetector(
+                onTap: () => _lihatFoto(t.fotoPath),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: Image.file(
+                    File(t.fotoPath),
+                    height: 80,
+                    width: 80,
+                    fit: BoxFit.cover,
+                    cacheWidth: 240,
+                  ),
+                ),
+              ),
+            ],
             const SizedBox(height: 4),
             Chip(
               label: Text(t.prioritas),

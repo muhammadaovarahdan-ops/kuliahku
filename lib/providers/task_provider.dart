@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/task_model.dart';
 import '../services/notification_service.dart';
+import '../services/photo_service.dart';
 import '../services/task_service.dart';
 
 class TaskProvider extends ChangeNotifier {
@@ -53,10 +54,11 @@ class TaskProvider extends ChangeNotifier {
     }
   }
 
-  Future<bool> delete(String id) async {
+  Future<bool> delete(TaskModel t) async {
     try {
-      await _service.delete(id);
-      await _notif.cancelTask(id);
+      await _service.delete(t.id);
+      await _notif.cancelTask(t.id);
+      await PhotoService.hapus(t.fotoPath);
       return true;
     } catch (_) {
       return false;

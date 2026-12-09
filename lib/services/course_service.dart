@@ -1,6 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuth;
 import '../models/course_model.dart';
+import '../models/task_model.dart';
 
 class CourseService {
   final FirebaseFirestore _db = FirebaseFirestore.instance;
@@ -28,8 +29,9 @@ class CourseService {
   Future<void> update(CourseModel c) => _col.doc(c.id).update(c.toMap());
 
   /// Hapus mata kuliah beserta jadwal dan tugas terkait.
-  /// Mengembalikan ID tugas yang ikut terhapus (untuk membatalkan notifikasi).
-  Future<List<String>> delete(String id) async {
+  /// Mengembalikan tugas yang ikut terhapus (untuk membersihkan
+  /// notifikasi dan foto lampirannya).
+  Future<List<TaskModel>> delete(String id) async {
     final batch = _db.batch();
 
     final jadwal = await _userDoc
@@ -44,14 +46,14 @@ class CourseService {
         .collection('tasks')
         .where('courseId', isEqualTo: id)
         .get();
-    final idTugas = <String>[];
+    final daftarTugas = <TaskModel>[];
     for (final d in tugas.docs) {
-      idTugas.add(d.id);
+      daftarTugas.add(TaskModel.fromMap(d.id, d.data()));
       batch.delete(d.reference);
     }
 
     batch.delete(_col.doc(id));
     await batch.commit();
-    return idTugas;
+    return daftarTugas;
   }
 }
