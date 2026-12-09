@@ -1,10 +1,13 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:printing/printing.dart';
 import 'package:provider/provider.dart';
 import '../models/course_model.dart';
 import '../models/task_model.dart';
+import '../providers/auth_provider.dart';
 import '../providers/course_provider.dart';
 import '../providers/task_provider.dart';
+import '../services/pdf_service.dart';
 import '../utils/format_util.dart';
 import 'photo_view_screen.dart';
 import 'task_form_screen.dart';
@@ -20,6 +23,12 @@ class _TaskListScreenState extends State<TaskListScreen> {
   late final Stream<List<CourseModel>> _courseStream;
   late final Stream<List<TaskModel>> _taskStream;
   int _filter = 0; // 0 semua, 1 belum selesai, 2 selesai
+
+  static const _labelFilter = [
+    'Semua tugas',
+    'Tugas belum selesai',
+    'Tugas selesai',
+  ];
 
   @override
   void initState() {
@@ -50,6 +59,28 @@ class _TaskListScreenState extends State<TaskListScreen> {
         return Colors.orange;
       default:
         return Colors.green;
+    }
+  }
+
+  Future<void> _exportPdf(
+      List<TaskModel> tugas, Map<String, CourseModel> courseMap) async {
+    final nama = context.read<AuthProvider>().userData?.nama ?? '';
+    try {
+      final bytes = await PdfService.rekapTugas(
+        nama: nama,
+        filter: _labelFilter[_filter],
+        tugas: tugas,
+        courseMap: courseMap,
+      );
+      await Printing.layoutPdf(
+        onLayout: (_) async => bytes,
+        name: 'Rekap_Tugas_KuliahKu',
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Gagal membuat PDF')),
+      );
     }
   }
 
@@ -135,6 +166,19 @@ class _TaskListScreenState extends State<TaskListScreen> {
                       ],
                     ),
                   ),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: TextButton.icon(
+                        onPressed: tampil.isEmpty
+                            ? null
+                            : () => _exportPdf(tampil, courseMap),
+                        icon: const Icon(Icons.picture_as_pdf),
+                        label: const Text('Export PDF'),
+                      ),
+                    ),
+                  ),
                   Expanded(
                     child: tampil.isEmpty
                         ? Center(
@@ -149,7 +193,7 @@ class _TaskListScreenState extends State<TaskListScreen> {
                             ),
                           )
                         : ListView.builder(
-                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 88),
+                            padding: const EdgeInsets.fromLTRB(16, 0, 16, 88),
                             itemCount: tampil.length,
                             itemBuilder: (context, i) =>
                                 _kartu(tampil[i], courseMap),
