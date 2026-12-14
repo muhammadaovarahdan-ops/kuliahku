@@ -42,7 +42,7 @@ Mahasiswa sering melewatkan tenggat tugas dan lupa jadwal kuliah karena informas
 
 ## Teknologi
 
-- Flutter [ISI versi dari `flutter --version`], Dart 3, Material 3
+- Flutter [Flutter 3.47.2 • channel stable`], Dart 3, Material 3
 - State management: Provider
 - Backend: Firebase Authentication dan Cloud Firestore
 - Paket: `firebase_core`, `firebase_auth`, `cloud_firestore`, `provider`, `flutter_local_notifications`, `timezone`, `shared_preferences`, `image_picker`, `path_provider`, `pdf`, `printing`
