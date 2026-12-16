@@ -8,7 +8,7 @@ import 'providers/auth_provider.dart';
 import 'providers/class_provider.dart';
 import 'providers/course_provider.dart';
 import 'providers/schedule_provider.dart';
-import 'providers/task_provider.dart';
+import 'providers/submission_provider.dart';
 import 'providers/theme_provider.dart';
 import 'screens/login_screen.dart';
 import 'screens/main_screen.dart';
@@ -30,9 +30,9 @@ void main() async {
         ChangeNotifierProvider(create: (_) => AuthProvider()),
         ChangeNotifierProvider(create: (_) => CourseProvider()),
         ChangeNotifierProvider(create: (_) => ScheduleProvider()),
-        ChangeNotifierProvider(create: (_) => TaskProvider()),
         ChangeNotifierProvider(create: (_) => ClassProvider()),
         ChangeNotifierProvider(create: (_) => AssignmentProvider()),
+        ChangeNotifierProvider(create: (_) => SubmissionProvider()),
         ChangeNotifierProvider.value(value: themeProvider),
       ],
       child: const MyApp(),

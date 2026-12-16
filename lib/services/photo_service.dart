@@ -1,39 +1,24 @@
-import 'dart:io';
+import 'dart:convert';
 import 'package:image_picker/image_picker.dart';
-import 'package:path_provider/path_provider.dart';
 
 class PhotoService {
   static final ImagePicker _picker = ImagePicker();
 
-  /// Ambil foto dari kamera/galeri, lalu salin ke penyimpanan aplikasi.
-  /// Mengembalikan path file, atau null kalau dibatalkan/gagal.
-  static Future<String?> ambil(ImageSource sumber) async {
+  /// Ambil foto dari kamera/galeri, dikecilkan, lalu dikembalikan
+  /// sebagai teks base64 (disimpan langsung di Firestore).
+  static Future<String?> ambilBase64(ImageSource sumber) async {
     try {
       final x = await _picker.pickImage(
         source: sumber,
-        maxWidth: 1280,
-        imageQuality: 80,
+        maxWidth: 1000,
+        maxHeight: 1400,
+        imageQuality: 55,
       );
       if (x == null) return null;
-
-      final dir = await getApplicationDocumentsDirectory();
-      final folder = Directory('${dir.path}/lampiran');
-      if (!await folder.exists()) await folder.create(recursive: true);
-
-      final tujuan =
-          '${folder.path}/${DateTime.now().millisecondsSinceEpoch}.jpg';
-      await File(x.path).copy(tujuan);
-      return tujuan;
+      final bytes = await x.readAsBytes();
+      return base64Encode(bytes);
     } catch (_) {
       return null;
     }
-  }
-
-  static Future<void> hapus(String path) async {
-    if (path.isEmpty) return;
-    try {
-      final f = File(path);
-      if (await f.exists()) await f.delete();
-    } catch (_) {}
   }
 }

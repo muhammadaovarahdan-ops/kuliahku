@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/assignment_provider.dart';
 import '../providers/auth_provider.dart';
+import 'assignment_list_screen.dart';
 import 'class_list_screen.dart';
 import 'course_list_screen.dart';
 import 'home_screen.dart';
 import 'profile_screen.dart';
 import 'schedule_list_screen.dart';
-import 'task_list_screen.dart';
 
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
@@ -38,9 +38,9 @@ class _MainScreenState extends State<MainScreen> {
         ? const [ClassListScreen(), ProfileScreen()]
         : const [
             HomeScreen(),
-            CourseListScreen(),
+            AssignmentListScreen(),
             ScheduleListScreen(),
-            TaskListScreen(),
+            CourseListScreen(),
             ClassListScreen(),
           ];
 
@@ -51,11 +51,11 @@ class _MainScreenState extends State<MainScreen> {
           ]
         : const [
             NavigationDestination(icon: Icon(Icons.home), label: 'Beranda'),
-            NavigationDestination(
-                icon: Icon(Icons.menu_book), label: 'Matkul'),
+            NavigationDestination(icon: Icon(Icons.task_alt), label: 'Tugas'),
             NavigationDestination(
                 icon: Icon(Icons.calendar_month), label: 'Jadwal'),
-            NavigationDestination(icon: Icon(Icons.task_alt), label: 'Tugas'),
+            NavigationDestination(
+                icon: Icon(Icons.menu_book), label: 'Matkul'),
             NavigationDestination(icon: Icon(Icons.groups), label: 'Kelas'),
           ];
 

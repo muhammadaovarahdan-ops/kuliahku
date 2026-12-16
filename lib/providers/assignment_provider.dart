@@ -2,9 +2,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../models/assignment_model.dart';
 import '../models/class_model.dart';
+import '../models/submission_model.dart';
 import '../services/assignment_service.dart';
 import '../services/class_service.dart';
 import '../services/notification_service.dart';
+import '../services/submission_service.dart';
 
 class AssignmentItem {
   final AssignmentModel tugas;
@@ -15,6 +17,7 @@ class AssignmentItem {
 class AssignmentProvider extends ChangeNotifier {
   final AssignmentService _service = AssignmentService();
   final ClassService _classService = ClassService();
+  final SubmissionService _subService = SubmissionService();
   final NotificationService _notif = NotificationService.instance;
 
   bool _saving = false;
@@ -52,12 +55,17 @@ class AssignmentProvider extends ChangeNotifier {
     }
   }
 
-  // ---------- untuk mahasiswa: gabungan semua kelas ----------
+  // ---------- untuk mahasiswa ----------
   StreamSubscription<List<ClassModel>>? _kelasSub;
   final Map<String, StreamSubscription<List<AssignmentModel>>> _tugasSubs = {};
+  final Map<String, StreamSubscription<SubmissionModel?>> _sayaSubs = {};
   final Map<String, ClassModel> _kelas = {};
   final Map<String, List<AssignmentModel>> _tugas = {};
+  final Map<String, SubmissionModel?> _saya = {};
   bool _mulai = false;
+  bool _siap = false;
+
+  bool get siap => _siap;
 
   List<AssignmentItem> get semua {
     final hasil = <AssignmentItem>[];
@@ -71,6 +79,22 @@ class AssignmentProvider extends ChangeNotifier {
     hasil.sort((a, b) => a.tugas.deadline.compareTo(b.tugas.deadline));
     return hasil;
   }
+
+  bool termuat(String assignmentId) => _saya.containsKey(assignmentId);
+  SubmissionModel? saya(String assignmentId) => _saya[assignmentId];
+
+  int get jumlahTerkumpul =>
+      semua.where((e) => saya(e.tugas.id) != null).length;
+
+  int get jumlahTerlambat => semua
+      .where((e) =>
+          termuat(e.tugas.id) && saya(e.tugas.id) == null && e.tugas.lewat)
+      .length;
+
+  int get jumlahPerluDikerjakan => semua
+      .where((e) =>
+          termuat(e.tugas.id) && saya(e.tugas.id) == null && !e.tugas.lewat)
+      .length;
 
   void mulai() {
     if (_mulai) return;
@@ -98,6 +122,7 @@ class AssignmentProvider extends ChangeNotifier {
             );
       }
     }
+    _siap = true;
     notifyListeners();
   }
 
@@ -105,23 +130,43 @@ class AssignmentProvider extends ChangeNotifier {
     final lama = (_tugas[classId] ?? []).map((e) => e.id).toSet();
     final baru = list.map((e) => e.id).toSet();
     for (final id in lama.difference(baru)) {
-      _notif.cancelTask('asg_$id');
+      _hentikanTugas(id);
     }
     _tugas[classId] = list;
     final namaKelas = _kelas[classId]?.nama ?? '';
     for (final t in list) {
-      _notif.scheduleTask(
-        taskId: 'asg_${t.id}',
-        judul: '${t.judul} ($namaKelas)',
-        deadline: t.deadline,
-      );
+      if (!_sayaSubs.containsKey(t.id)) {
+        _sayaSubs[t.id] = _subService.streamSaya(classId, t.id).listen(
+              (s) => _onSaya(t.id, s),
+              onError: (_) {},
+            );
+      }
+      if (_saya[t.id] == null) {
+        _notif.scheduleTask(
+          taskId: 'asg_${t.id}',
+          judul: '${t.judul} ($namaKelas)',
+          deadline: t.deadline,
+        );
+      }
     }
     notifyListeners();
   }
 
+  void _onSaya(String assignmentId, SubmissionModel? s) {
+    _saya[assignmentId] = s;
+    if (s != null) _notif.cancelTask('asg_$assignmentId');
+    notifyListeners();
+  }
+
+  void _hentikanTugas(String assignmentId) {
+    _sayaSubs.remove(assignmentId)?.cancel();
+    _saya.remove(assignmentId);
+    _notif.cancelTask('asg_$assignmentId');
+  }
+
   void _lepasKelas(String classId) {
     for (final t in _tugas[classId] ?? <AssignmentModel>[]) {
-      _notif.cancelTask('asg_${t.id}');
+      _hentikanTugas(t.id);
     }
     _tugas.remove(classId);
     _kelas.remove(classId);
@@ -135,11 +180,20 @@ class AssignmentProvider extends ChangeNotifier {
       s.cancel();
     }
     _tugasSubs.clear();
-    for (final id in _tugas.keys.toList()) {
-      _lepasKelas(id);
+    for (final s in _sayaSubs.values) {
+      s.cancel();
     }
+    _sayaSubs.clear();
+    for (final id in _tugas.keys.toList()) {
+      for (final t in _tugas[id] ?? <AssignmentModel>[]) {
+        _notif.cancelTask('asg_${t.id}');
+      }
+    }
+    _tugas.clear();
     _kelas.clear();
+    _saya.clear();
     _mulai = false;
+    _siap = false;
     notifyListeners();
   }
 
@@ -147,6 +201,9 @@ class AssignmentProvider extends ChangeNotifier {
   void dispose() {
     _kelasSub?.cancel();
     for (final s in _tugasSubs.values) {
+      s.cancel();
+    }
+    for (final s in _sayaSubs.values) {
       s.cancel();
     }
     super.dispose();
