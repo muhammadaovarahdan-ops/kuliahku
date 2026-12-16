@@ -1,6 +1,6 @@
 name: kuliahku
-description: "KuliahKu, aplikasi pengelola tugas dan jadwal kuliah mahasiswa."
-version: 1.0.0+1
+description: "KuliahKu, aplikasi tugas dan jadwal kuliah untuk dosen dan mahasiswa."
+version: 1.0.0+2
 
 environment:
   sdk: ^3.13.2
