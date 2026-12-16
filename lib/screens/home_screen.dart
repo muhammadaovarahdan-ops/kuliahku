@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../models/course_model.dart';
 import '../models/schedule_model.dart';
 import '../models/task_model.dart';
+import '../providers/assignment_provider.dart';
 import '../providers/auth_provider.dart';
 import '../providers/course_provider.dart';
 import '../providers/schedule_provider.dart';
@@ -41,8 +42,9 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final nama = context.watch<AuthProvider>().userData?.nama ?? '';
+    final dariDosen = context.watch<AssignmentProvider>().semua;
     return Scaffold(
-            appBar: AppBar(
+      appBar: AppBar(
         title: const Text('KuliahKu'),
         actions: [
           IconButton(
@@ -77,6 +79,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     {for (final c in courseSnap.data!) c.id: c},
                     schedSnap.data!,
                     taskSnap.data!,
+                    dariDosen,
                   );
                 },
               );
@@ -92,6 +95,7 @@ class _HomeScreenState extends State<HomeScreen> {
     Map<String, CourseModel> courseMap,
     List<ScheduleModel> semuaJadwal,
     List<TaskModel> semuaTugas,
+    List<AssignmentItem> dariDosen,
   ) {
     final now = DateTime.now();
     final hariIni = daftarHari[now.weekday - 1];
@@ -105,6 +109,11 @@ class _HomeScreenState extends State<HomeScreen> {
     final terlambat = belum.where((t) => t.deadline.isBefore(now)).length;
     final selesai = semuaTugas.where((t) => t.selesai).length;
     final mendekati = belum.take(5).toList();
+
+    final tugasDosen = dariDosen
+        .where((e) => e.tugas.deadline.isAfter(now))
+        .take(5)
+        .toList();
 
     final tema = Theme.of(context);
 
@@ -137,12 +146,22 @@ class _HomeScreenState extends State<HomeScreen> {
           for (final s in jadwalHariIni)
             _kartuJadwal(s, courseMap[s.courseId], menitSekarang),
         const SizedBox(height: 24),
-        Text('Tugas mendekati tenggat',
+        Text('Tugas dari dosen',
+            style: tema.textTheme.titleMedium
+                ?.copyWith(fontWeight: FontWeight.bold)),
+        const SizedBox(height: 8),
+        if (tugasDosen.isEmpty)
+          _kosong(
+              'Belum ada tugas dari dosen.\nGabung kelas lewat tab Kelas.')
+        else
+          for (final e in tugasDosen) _kartuTugasDosen(e),
+        const SizedBox(height: 24),
+        Text('Tugas pribadi mendekati tenggat',
             style: tema.textTheme.titleMedium
                 ?.copyWith(fontWeight: FontWeight.bold)),
         const SizedBox(height: 8),
         if (mendekati.isEmpty)
-          _kosong('Tidak ada tugas yang belum selesai. Mantap!')
+          _kosong('Tidak ada tugas pribadi yang belum selesai.')
         else
           for (final t in mendekati) _kartuTugas(t, courseMap[t.courseId], now),
       ],
@@ -183,20 +202,44 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _kartuJadwal(ScheduleModel s, CourseModel? c, int menitSekarang) {
-    final berlangsung =
-        menitSekarang >= _menit(s.jamMulai) &&
-            menitSekarang < _menit(s.jamSelesai);
+    final berlangsung = menitSekarang >= _menit(s.jamMulai) &&
+        menitSekarang < _menit(s.jamSelesai);
     return Card(
       child: ListTile(
         leading: const CircleAvatar(child: Icon(Icons.schedule, size: 20)),
         title: Text(c?.nama ?? 'Mata kuliah tidak ditemukan'),
-        subtitle: Text('${s.jamMulai} - ${s.jamSelesai} • ${s.ruang}'),
+        subtitle: Text('${s.jamMulai} - ${s.jamSelesai} \u2022 ${s.ruang}'),
         trailing: berlangsung
             ? Chip(
                 label: const Text('Berlangsung'),
                 visualDensity: VisualDensity.compact,
                 backgroundColor:
                     Theme.of(context).colorScheme.primaryContainer,
+              )
+            : null,
+      ),
+    );
+  }
+
+  Widget _kartuTugasDosen(AssignmentItem e) {
+    final tema = Theme.of(context);
+    return Card(
+      child: ListTile(
+        leading: CircleAvatar(
+          backgroundColor: tema.colorScheme.tertiaryContainer,
+          child: const Icon(Icons.school, size: 20),
+        ),
+        title: Text(e.tugas.judul),
+        subtitle: Text(
+          '${e.kelas.nama} \u2022 ${e.kelas.mataKuliah}\n'
+          '${formatTanggal(e.tugas.deadline)}, ${formatJam(e.tugas.deadline)} \u2022 ${sisaWaktu(e.tugas.deadline)}',
+        ),
+        isThreeLine: true,
+        trailing: e.tugas.baru
+            ? Chip(
+                label: const Text('Baru'),
+                visualDensity: VisualDensity.compact,
+                backgroundColor: tema.colorScheme.tertiaryContainer,
               )
             : null,
       ),
@@ -215,7 +258,7 @@ class _HomeScreenState extends State<HomeScreen> {
         title: Text(t.judul),
         subtitle: Text(
           '${c?.nama ?? 'Mata kuliah tidak ditemukan'}\n'
-          '${formatTanggal(t.deadline)}, ${formatJam(t.deadline)} • ${sisaWaktu(t.deadline)}',
+          '${formatTanggal(t.deadline)}, ${formatJam(t.deadline)} \u2022 ${sisaWaktu(t.deadline)}',
           style: TextStyle(color: warna),
         ),
         isThreeLine: true,

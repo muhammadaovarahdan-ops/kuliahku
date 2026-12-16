@@ -28,6 +28,9 @@ class AuthService {
     await _auth.signInWithEmailAndPassword(email: email, password: password);
   }
 
+  Future<void> kirimResetPassword(String email) =>
+      _auth.sendPasswordResetEmail(email: email);
+
   Future<void> logout() async {
     await _auth.signOut();
   }

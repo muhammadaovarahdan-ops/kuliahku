@@ -34,6 +34,18 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  Future<void> _lupaPassword() async {
+    final email = await showDialog<String>(
+      context: context,
+      builder: (_) => _LupaDialog(awal: _emailC.text.trim()),
+    );
+    if (email == null || !mounted) return;
+    final pesan =
+        await context.read<AuthProvider>().kirimResetPassword(email);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(pesan)));
+  }
+
   @override
   Widget build(BuildContext context) {
     final loading = context.watch<AuthProvider>().loading;
@@ -51,7 +63,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   Text('KuliahKu',
                       style: Theme.of(context).textTheme.headlineMedium),
                   const SizedBox(height: 4),
-                  const Text('Kelola tugas dan jadwal kuliahmu'),
+                  const Text('Tugas dan jadwal kuliah dalam satu aplikasi'),
                   const SizedBox(height: 32),
                   TextFormField(
                     controller: _emailC,
@@ -87,7 +99,14 @@ class _LoginScreenState extends State<LoginScreen> {
                         ? 'Password wajib diisi'
                         : null,
                   ),
-                  const SizedBox(height: 24),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      onPressed: _lupaPassword,
+                      child: const Text('Lupa password?'),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
                   SizedBox(
                     width: double.infinity,
                     height: 48,
@@ -117,6 +136,72 @@ class _LoginScreenState extends State<LoginScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _LupaDialog extends StatefulWidget {
+  final String awal;
+  const _LupaDialog({required this.awal});
+
+  @override
+  State<_LupaDialog> createState() => _LupaDialogState();
+}
+
+class _LupaDialogState extends State<_LupaDialog> {
+  late final TextEditingController _c;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _c = TextEditingController(text: widget.awal);
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  void _kirim() {
+    final email = _c.text.trim();
+    if (email.isEmpty || !email.contains('@')) {
+      setState(() => _error = 'Masukkan email yang valid');
+      return;
+    }
+    Navigator.pop(context, email);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Reset password'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Text(
+              'Kami akan mengirim tautan untuk membuat password baru ke email kamu.'),
+          const SizedBox(height: 12),
+          TextField(
+            controller: _c,
+            keyboardType: TextInputType.emailAddress,
+            decoration: InputDecoration(
+              labelText: 'Email',
+              errorText: _error,
+              border: const OutlineInputBorder(),
+            ),
+            onSubmitted: (_) => _kirim(),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Batal'),
+        ),
+        FilledButton(onPressed: _kirim, child: const Text('Kirim')),
+      ],
     );
   }
 }

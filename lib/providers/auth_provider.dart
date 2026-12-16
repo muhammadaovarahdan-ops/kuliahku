@@ -61,6 +61,20 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  Future<String> kirimResetPassword(String email) async {
+    try {
+      await _service.kirimResetPassword(email);
+      return 'Jika email terdaftar, tautan reset password sudah dikirim. '
+          'Periksa kotak masuk dan folder spam.';
+    } on FirebaseAuthException catch (e) {
+      if (e.code == 'invalid-email') return 'Format email tidak valid.';
+      if (e.code == 'network-request-failed') {
+        return 'Tidak ada koneksi internet.';
+      }
+      return 'Gagal mengirim email. Coba lagi.';
+    }
+  }
+  
   Future<void> logout() async {
     await _service.logout();
     _userData = null;

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../providers/assignment_provider.dart';
 import '../providers/auth_provider.dart';
 import 'class_list_screen.dart';
 import 'course_list_screen.dart';
@@ -17,6 +18,17 @@ class MainScreen extends StatefulWidget {
 
 class _MainScreenState extends State<MainScreen> {
   int _index = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (!context.read<AuthProvider>().isDosen) {
+        context.read<AssignmentProvider>().mulai();
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {

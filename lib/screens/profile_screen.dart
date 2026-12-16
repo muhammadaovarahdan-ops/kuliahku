@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../providers/assignment_provider.dart';
 import '../providers/auth_provider.dart';
 import '../providers/theme_provider.dart';
 
@@ -24,7 +25,11 @@ class ProfileScreen extends StatelessWidget {
       ),
     );
     if (yes == true && context.mounted) {
-      context.read<AuthProvider>().logout();
+      context.read<AssignmentProvider>().reset();
+      await context.read<AuthProvider>().logout();
+      if (context.mounted) {
+        Navigator.of(context).popUntil((r) => r.isFirst);
+      }
     }
   }
 
@@ -46,6 +51,15 @@ class ProfileScreen extends StatelessWidget {
                 style: Theme.of(context).textTheme.titleLarge),
           ),
           Center(child: Text(user?.email ?? '')),
+          const SizedBox(height: 8),
+          Center(
+            child: Chip(
+              avatar: Icon(
+                  (user?.isDosen ?? false) ? Icons.person_pin : Icons.school,
+                  size: 18),
+              label: Text((user?.isDosen ?? false) ? 'Dosen' : 'Mahasiswa'),
+            ),
+          ),
           const SizedBox(height: 24),
           Card(
             child: SwitchListTile(
