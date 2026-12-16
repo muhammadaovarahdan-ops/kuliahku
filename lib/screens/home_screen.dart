@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../models/course_model.dart';
 import '../models/schedule_model.dart';
@@ -7,7 +8,9 @@ import '../providers/auth_provider.dart';
 import '../providers/course_provider.dart';
 import '../providers/schedule_provider.dart';
 import '../utils/format_util.dart';
-import '../widgets/status_pengumpulan.dart';
+import '../widgets/fade_in.dart';
+import '../widgets/gradient_header.dart';
+import '../widgets/tugas_card.dart';
 import 'assignment_detail_screen.dart';
 import 'profile_screen.dart';
 
@@ -37,38 +40,30 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   Widget build(BuildContext context) {
     final nama = context.watch<AuthProvider>().userData?.nama ?? '';
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('KuliahKu'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.account_circle),
-            tooltip: 'Profil',
-            onPressed: () => Navigator.push(context,
-                MaterialPageRoute(builder: (_) => const ProfileScreen())),
-          ),
-        ],
-      ),
-      body: StreamBuilder<List<CourseModel>>(
-        stream: _courseStream,
-        builder: (context, courseSnap) {
-          return StreamBuilder<List<ScheduleModel>>(
-            stream: _scheduleStream,
-            builder: (context, schedSnap) {
-              if (courseSnap.hasError || schedSnap.hasError) {
-                return const Center(child: Text('Gagal memuat data.'));
-              }
-              if (!courseSnap.hasData || !schedSnap.hasData) {
-                return const Center(child: CircularProgressIndicator());
-              }
-              return _isi(
-                nama,
-                {for (final c in courseSnap.data!) c.id: c},
-                schedSnap.data!,
-              );
-            },
-          );
-        },
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        body: StreamBuilder<List<CourseModel>>(
+          stream: _courseStream,
+          builder: (context, courseSnap) {
+            return StreamBuilder<List<ScheduleModel>>(
+              stream: _scheduleStream,
+              builder: (context, schedSnap) {
+                if (courseSnap.hasError || schedSnap.hasError) {
+                  return const Center(child: Text('Gagal memuat data.'));
+                }
+                if (!courseSnap.hasData || !schedSnap.hasData) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                return _isi(
+                  nama,
+                  {for (final c in courseSnap.data!) c.id: c},
+                  schedSnap.data!,
+                );
+              },
+            );
+          },
+        ),
       ),
     );
   }
@@ -91,133 +86,243 @@ class _HomeScreenState extends State<HomeScreen> {
         .take(5)
         .toList();
 
-    final tema = Theme.of(context);
-
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: EdgeInsets.zero,
       children: [
-        Text('Halo, $nama!', style: tema.textTheme.headlineSmall),
-        const SizedBox(height: 4),
-        Text(formatTanggal(now), style: tema.textTheme.bodyMedium),
-        const SizedBox(height: 16),
-        Row(
-          children: [
-            _ringkas('Perlu\ndikerjakan', prov.jumlahPerluDikerjakan,
-                Icons.pending_actions, tema.colorScheme.primary),
-            const SizedBox(width: 8),
-            _ringkas('Terlambat', prov.jumlahTerlambat, Icons.warning_amber,
-                tema.colorScheme.error),
-            const SizedBox(width: 8),
-            _ringkas('Terkumpul', prov.jumlahTerkumpul, Icons.check_circle,
-                Colors.green),
-          ],
-        ),
-        const SizedBox(height: 24),
-        Text('Jadwal hari ini ($hariIni)',
-            style: tema.textTheme.titleMedium
-                ?.copyWith(fontWeight: FontWeight.bold)),
-        const SizedBox(height: 8),
-        if (jadwalHariIni.isEmpty)
-          _kosong('Tidak ada jadwal kuliah hari ini.')
-        else
-          for (final s in jadwalHariIni)
-            _kartuJadwal(s, courseMap[s.courseId], menitSekarang),
-        const SizedBox(height: 24),
-        Text('Tugas yang belum dikumpulkan',
-            style: tema.textTheme.titleMedium
-                ?.copyWith(fontWeight: FontWeight.bold)),
-        const SizedBox(height: 8),
-        if (!prov.siap)
-          _kosong('Memuat tugas...')
-        else if (belumKumpul.isEmpty)
-          _kosong(prov.semua.isEmpty
-              ? 'Belum ada tugas dari dosen.\nGabung kelas lewat tab Kelas.'
-              : 'Semua tugas sudah dikumpulkan. Mantap!')
-        else
-          for (final e in belumKumpul)
-            Card(
-              child: ListTile(
-                onTap: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => AssignmentDetailScreen(
-                        kelas: e.kelas, tugasId: e.tugas.id),
+        _header(nama, now, prov),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 20, 16, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              _judul('Jadwal hari ini', ket: hariIni),
+              if (jadwalHariIni.isEmpty)
+                _kosong(Icons.weekend_outlined, 'Tidak ada jadwal kuliah hari ini.')
+              else
+                for (var i = 0; i < jadwalHariIni.length; i++)
+                  FadeIn(
+                    index: i,
+                    child: _kartuJadwal(jadwalHariIni[i],
+                        courseMap[jadwalHariIni[i].courseId], menitSekarang),
                   ),
-                ),
-                leading: CircleAvatar(
-                  backgroundColor: e.tugas.lewat
-                      ? tema.colorScheme.errorContainer
-                      : tema.colorScheme.tertiaryContainer,
-                  child: const Icon(Icons.school, size: 20),
-                ),
-                title: Text(e.tugas.judul),
-                subtitle: Text(
-                  '${e.kelas.nama} \u2022 ${e.kelas.mataKuliah}\n'
-                  '${formatTanggal(e.tugas.deadline)}, ${formatJam(e.tugas.deadline)} \u2022 ${sisaWaktu(e.tugas.deadline)}',
-                  style: TextStyle(
-                      color: e.tugas.lewat ? tema.colorScheme.error : null),
-                ),
-                isThreeLine: true,
-                trailing: StatusPengumpulan(
-                  tugas: e.tugas,
-                  termuat: prov.termuat(e.tugas.id),
-                  sub: prov.saya(e.tugas.id),
-                ),
-              ),
-            ),
+              const SizedBox(height: 16),
+              _judul('Tugas yang belum dikumpulkan'),
+              if (!prov.siap)
+                _kosong(Icons.hourglass_empty, 'Memuat tugas...')
+              else if (belumKumpul.isEmpty)
+                _kosong(
+                  Icons.celebration_outlined,
+                  prov.semua.isEmpty
+                      ? 'Belum ada tugas dari dosen.\nGabung kelas lewat tab Kelas.'
+                      : 'Semua tugas sudah dikumpulkan. Mantap!',
+                )
+              else
+                for (var i = 0; i < belumKumpul.length; i++)
+                  FadeIn(
+                    index: i,
+                    child: TugasCard(
+                      item: belumKumpul[i],
+                      termuat: prov.termuat(belumKumpul[i].tugas.id),
+                      sub: prov.saya(belumKumpul[i].tugas.id),
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => AssignmentDetailScreen(
+                            kelas: belumKumpul[i].kelas,
+                            tugasId: belumKumpul[i].tugas.id,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+            ],
+          ),
+        ),
       ],
     );
   }
 
-  Widget _ringkas(String label, int nilai, IconData ikon, Color warna) {
-    return Expanded(
-      child: Card(
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
-          child: Column(
+  Widget _header(String nama, DateTime now, AssignmentProvider prov) {
+    final inisial = nama.isNotEmpty ? nama[0].toUpperCase() : '?';
+    return GradientHeader(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              Icon(ikon, color: warna),
-              const SizedBox(height: 4),
-              Text('$nilai',
-                  style: Theme.of(context)
-                      .textTheme
-                      .headlineSmall
-                      ?.copyWith(fontWeight: FontWeight.bold)),
-              Text(label,
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodySmall),
+              CircleAvatar(
+                radius: 22,
+                backgroundColor: Colors.white.withValues(alpha: 0.22),
+                child: Text(inisial,
+                    style: const TextStyle(
+                        color: Colors.white, fontWeight: FontWeight.bold)),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Halo,',
+                        style: TextStyle(
+                            color: Colors.white.withValues(alpha: 0.8))),
+                    Text(
+                      nama,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 20,
+                          fontWeight: FontWeight.w800),
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                icon: const Icon(Icons.account_circle_outlined,
+                    color: Colors.white, size: 28),
+                tooltip: 'Profil',
+                onPressed: () => Navigator.push(context,
+                    MaterialPageRoute(builder: (_) => const ProfileScreen())),
+              ),
             ],
           ),
+          const SizedBox(height: 8),
+          Text(formatTanggal(now),
+              style: TextStyle(color: Colors.white.withValues(alpha: 0.85))),
+          const SizedBox(height: 18),
+          Row(
+            children: [
+              _stat('Perlu\ndikerjakan', prov.jumlahPerluDikerjakan,
+                  Icons.pending_actions),
+              const SizedBox(width: 10),
+              _stat('Terlambat', prov.jumlahTerlambat, Icons.warning_amber),
+              const SizedBox(width: 10),
+              _stat('Terkumpul', prov.jumlahTerkumpul, Icons.check_circle),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _stat(String label, int nilai, IconData ikon) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.16),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Column(
+          children: [
+            Icon(ikon, color: Colors.white, size: 20),
+            const SizedBox(height: 4),
+            Text('$nilai',
+                style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 24,
+                    fontWeight: FontWeight.w800)),
+            Text(label,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                    color: Colors.white.withValues(alpha: 0.85),
+                    fontSize: 11.5)),
+          ],
         ),
       ),
     );
   }
 
-  Widget _kosong(String teks) {
+  Widget _judul(String teks, {String? ket}) {
+    final tema = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(teks,
+                style: tema.textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w800)),
+          ),
+          if (ket != null)
+            Text(ket,
+                style: TextStyle(color: tema.colorScheme.onSurfaceVariant)),
+        ],
+      ),
+    );
+  }
+
+  Widget _kosong(IconData ikon, String teks) {
+    final skema = Theme.of(context).colorScheme;
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Center(child: Text(teks, textAlign: TextAlign.center)),
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          children: [
+            Icon(ikon, size: 32, color: skema.onSurfaceVariant),
+            const SizedBox(height: 8),
+            Text(teks,
+                textAlign: TextAlign.center,
+                style: TextStyle(color: skema.onSurfaceVariant)),
+          ],
+        ),
       ),
     );
   }
 
   Widget _kartuJadwal(ScheduleModel s, CourseModel? c, int menitSekarang) {
+    final skema = Theme.of(context).colorScheme;
     final berlangsung = menitSekarang >= _menit(s.jamMulai) &&
         menitSekarang < _menit(s.jamSelesai);
     return Card(
-      child: ListTile(
-        leading: const CircleAvatar(child: Icon(Icons.schedule, size: 20)),
-        title: Text(c?.nama ?? 'Mata kuliah tidak ditemukan'),
-        subtitle: Text('${s.jamMulai} - ${s.jamSelesai} \u2022 ${s.ruang}'),
-        trailing: berlangsung
-            ? Chip(
+      color: berlangsung ? skema.primaryContainer : null,
+      child: Padding(
+        padding: const EdgeInsets.all(14),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 56,
+              child: Column(
+                children: [
+                  Text(s.jamMulai,
+                      style: const TextStyle(
+                          fontWeight: FontWeight.w800, fontSize: 16)),
+                  Text(s.jamSelesai,
+                      style: TextStyle(
+                          fontSize: 12, color: skema.onSurfaceVariant)),
+                ],
+              ),
+            ),
+            Container(
+              width: 3,
+              height: 36,
+              margin: const EdgeInsets.symmetric(horizontal: 12),
+              decoration: BoxDecoration(
+                color: skema.primary,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(c?.nama ?? 'Mata kuliah tidak ditemukan',
+                      style: const TextStyle(fontWeight: FontWeight.w700)),
+                  Text('Ruang ${s.ruang}',
+                      style: TextStyle(color: skema.onSurfaceVariant)),
+                ],
+              ),
+            ),
+            if (berlangsung)
+              Chip(
                 label: const Text('Berlangsung'),
                 visualDensity: VisualDensity.compact,
-                backgroundColor:
-                    Theme.of(context).colorScheme.primaryContainer,
-              )
-            : null,
+                backgroundColor: skema.primary,
+                labelStyle: TextStyle(color: skema.onPrimary, fontSize: 12),
+                side: BorderSide.none,
+              ),
+          ],
+        ),
       ),
     );
   }

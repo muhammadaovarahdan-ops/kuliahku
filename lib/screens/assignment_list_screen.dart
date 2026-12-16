@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/assignment_provider.dart';
-import '../utils/format_util.dart';
-import '../widgets/status_pengumpulan.dart';
+import '../widgets/empty_state.dart';
+import '../widgets/fade_in.dart';
+import '../widgets/tugas_card.dart';
 import 'assignment_detail_screen.dart';
 
 class AssignmentListScreen extends StatefulWidget {
@@ -18,9 +19,8 @@ class _AssignmentListScreenState extends State<AssignmentListScreen> {
   @override
   Widget build(BuildContext context) {
     final prov = context.watch<AssignmentProvider>();
-    final tema = Theme.of(context);
 
-    var daftar = prov.semua.where((e) {
+    final daftar = prov.semua.where((e) {
       final sudah = prov.saya(e.tugas.id) != null;
       if (_filter == 1) return !sudah;
       if (_filter == 2) return sudah;
@@ -37,16 +37,14 @@ class _AssignmentListScreenState extends State<AssignmentListScreen> {
     if (!prov.siap) {
       isi = const Center(child: CircularProgressIndicator());
     } else if (daftar.isEmpty) {
-      isi = Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32),
-          child: Text(
-            prov.semua.isEmpty
-                ? 'Belum ada tugas dari dosen.\nGabung kelas lewat tab Kelas.'
-                : 'Tidak ada tugas pada filter ini.',
-            textAlign: TextAlign.center,
-          ),
-        ),
+      isi = EmptyState(
+        ikon: Icons.task_alt,
+        judul: prov.semua.isEmpty
+            ? 'Belum ada tugas dari dosen'
+            : 'Tidak ada tugas pada filter ini',
+        pesan: prov.semua.isEmpty
+            ? 'Gabung kelas lewat tab Kelas untuk menerima tugas.'
+            : null,
       );
     } else {
       isi = ListView.builder(
@@ -54,37 +52,18 @@ class _AssignmentListScreenState extends State<AssignmentListScreen> {
         itemCount: daftar.length,
         itemBuilder: (context, i) {
           final e = daftar[i];
-          final s = prov.saya(e.tugas.id);
-          final lewat = e.tugas.lewat && s == null;
-          return Card(
-            child: ListTile(
+          return FadeIn(
+            index: i,
+            child: TugasCard(
+              item: e,
+              termuat: prov.termuat(e.tugas.id),
+              sub: prov.saya(e.tugas.id),
               onTap: () => Navigator.push(
                 context,
                 MaterialPageRoute(
                   builder: (_) => AssignmentDetailScreen(
                       kelas: e.kelas, tugasId: e.tugas.id),
                 ),
-              ),
-              leading: CircleAvatar(
-                backgroundColor: lewat
-                    ? tema.colorScheme.errorContainer
-                    : tema.colorScheme.primaryContainer,
-                child: Icon(
-                    s != null ? Icons.check : Icons.assignment,
-                    size: 20),
-              ),
-              title: Text(e.tugas.judul),
-              subtitle: Text(
-                '${e.kelas.nama} \u2022 ${e.kelas.mataKuliah}\n'
-                '${formatTanggal(e.tugas.deadline)}, ${formatJam(e.tugas.deadline)}'
-                '${s == null ? ' \u2022 ${sisaWaktu(e.tugas.deadline)}' : ''}',
-                style: TextStyle(color: lewat ? tema.colorScheme.error : null),
-              ),
-              isThreeLine: true,
-              trailing: StatusPengumpulan(
-                tugas: e.tugas,
-                termuat: prov.termuat(e.tugas.id),
-                sub: s,
               ),
             ),
           );
@@ -96,8 +75,9 @@ class _AssignmentListScreenState extends State<AssignmentListScreen> {
       appBar: AppBar(title: const Text('Tugas')),
       body: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
             child: Row(
               children: [
                 for (final (i, label) in [

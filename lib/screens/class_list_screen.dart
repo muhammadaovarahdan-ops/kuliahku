@@ -3,6 +3,9 @@ import 'package:provider/provider.dart';
 import '../models/class_model.dart';
 import '../providers/auth_provider.dart';
 import '../providers/class_provider.dart';
+import '../theme/app_theme.dart';
+import '../widgets/empty_state.dart';
+import '../widgets/fade_in.dart';
 import 'class_detail_screen.dart';
 import 'class_form_screen.dart';
 
@@ -68,35 +71,91 @@ class _ClassListScreenState extends State<ClassListScreen> {
           }
           final list = snapshot.data!;
           if (list.isEmpty) {
-            return Center(
-              child: Padding(
-                padding: const EdgeInsets.all(32),
-                child: Text(
-                  _dosen
-                      ? 'Belum ada kelas.\nKetuk Buat kelas, lalu bagikan kodenya ke mahasiswa.'
-                      : 'Belum bergabung ke kelas.\nMinta kode kelas dari dosen, lalu ketuk Gabung kelas.',
-                  textAlign: TextAlign.center,
-                ),
-              ),
+            return EmptyState(
+              ikon: Icons.groups_outlined,
+              judul: _dosen ? 'Belum ada kelas' : 'Belum bergabung ke kelas',
+              pesan: _dosen
+                  ? 'Ketuk Buat kelas, lalu bagikan kodenya ke mahasiswa.'
+                  : 'Minta kode kelas dari dosen, lalu ketuk Gabung kelas.',
             );
           }
           return ListView.builder(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 88),
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
             itemCount: list.length,
             itemBuilder: (context, i) {
               final k = list[i];
-              return Card(
-                child: ListTile(
-                  onTap: () => _buka(k),
-                  leading: const CircleAvatar(child: Icon(Icons.groups)),
-                  title: Text(k.nama),
-                  subtitle: Text(
-                    _dosen
-                        ? '${k.mataKuliah}\nKode: ${k.kodeGabung} \u2022 ${k.anggota.length} anggota'
-                        : '${k.mataKuliah}\n${k.dosenNama}',
+              final warna = AppColors.untuk(k.nama);
+              final tema = Theme.of(context);
+              return FadeIn(
+                index: i,
+                child: Card(
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () => _buka(k),
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Row(
+                        children: [
+                          Container(
+                            width: 52,
+                            height: 52,
+                            decoration: BoxDecoration(
+                              color: warna,
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            child: Center(
+                              child: Text(
+                                k.nama.isNotEmpty
+                                    ? k.nama[0].toUpperCase()
+                                    : '?',
+                                style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 22,
+                                    fontWeight: FontWeight.w800),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(k.nama,
+                                    style: tema.textTheme.titleMedium
+                                        ?.copyWith(
+                                            fontWeight: FontWeight.w700)),
+                                Text(k.mataKuliah,
+                                    style: TextStyle(
+                                        color: tema
+                                            .colorScheme.onSurfaceVariant)),
+                                const SizedBox(height: 6),
+                                Row(
+                                  children: [
+                                    Icon(
+                                        _dosen
+                                            ? Icons.vpn_key_outlined
+                                            : Icons.person_outline,
+                                        size: 15,
+                                        color: warna),
+                                    const SizedBox(width: 4),
+                                    Expanded(
+                                      child: Text(
+                                        _dosen
+                                            ? 'Kode ${k.kodeGabung} \u2022 ${k.anggota.length} anggota'
+                                            : k.dosenNama,
+                                        style: const TextStyle(fontSize: 12.5),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                          const Icon(Icons.chevron_right),
+                        ],
+                      ),
+                    ),
                   ),
-                  isThreeLine: true,
-                  trailing: const Icon(Icons.chevron_right),
                 ),
               );
             },
@@ -146,7 +205,6 @@ class _GabungDialogState extends State<_GabungDialog> {
           labelText: 'Kode kelas',
           hintText: 'Contoh: A7K2MX',
           errorText: _error,
-          border: const OutlineInputBorder(),
         ),
         onSubmitted: (_) => _kirim(),
       ),
