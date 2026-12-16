@@ -16,6 +16,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _passC = TextEditingController();
   final _confirmC = TextEditingController();
   bool _hide = true;
+  String _role = 'mahasiswa';
 
   @override
   void dispose() {
@@ -33,6 +34,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       _namaC.text.trim(),
       _emailC.text.trim(),
       _passC.text,
+      _role,
     );
     if (!mounted) return;
     if (ok) {
@@ -55,7 +57,31 @@ class _RegisterScreenState extends State<RegisterScreen> {
           child: Form(
             key: _formKey,
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                Text('Daftar sebagai',
+                    style: Theme.of(context).textTheme.labelLarge),
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: SegmentedButton<String>(
+                    segments: const [
+                      ButtonSegment(
+                        value: 'mahasiswa',
+                        label: Text('Mahasiswa'),
+                        icon: Icon(Icons.school),
+                      ),
+                      ButtonSegment(
+                        value: 'dosen',
+                        label: Text('Dosen'),
+                        icon: Icon(Icons.person_pin),
+                      ),
+                    ],
+                    selected: {_role},
+                    onSelectionChanged: (s) => setState(() => _role = s.first),
+                  ),
+                ),
+                const SizedBox(height: 16),
                 TextFormField(
                   controller: _namaC,
                   decoration: const InputDecoration(

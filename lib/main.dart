@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart' hide AuthProvider;
 import 'package:provider/provider.dart';
 import 'firebase_options.dart';
 import 'providers/auth_provider.dart';
+import 'providers/class_provider.dart';
 import 'providers/course_provider.dart';
 import 'providers/schedule_provider.dart';
 import 'providers/task_provider.dart';
@@ -29,6 +30,7 @@ void main() async {
         ChangeNotifierProvider(create: (_) => CourseProvider()),
         ChangeNotifierProvider(create: (_) => ScheduleProvider()),
         ChangeNotifierProvider(create: (_) => TaskProvider()),
+        ChangeNotifierProvider(create: (_) => ClassProvider()),
         ChangeNotifierProvider.value(value: themeProvider),
       ],
       child: const MyApp(),
@@ -73,9 +75,62 @@ class AuthGate extends StatelessWidget {
             body: Center(child: CircularProgressIndicator()),
           );
         }
-        if (snapshot.hasData) return const MainScreen();
+        if (snapshot.hasData) return const RoleGate();
         return const LoginScreen();
       },
+    );
+  }
+}
+
+/// Menunggu profil (peran) dimuat sebelum menampilkan menu utama.
+class RoleGate extends StatefulWidget {
+  const RoleGate({super.key});
+
+  @override
+  State<RoleGate> createState() => _RoleGateState();
+}
+
+class _RoleGateState extends State<RoleGate> {
+  bool _lama = false;
+
+  @override
+  void initState() {
+    super.initState();
+    context.read<AuthProvider>().loadUserData();
+    Future.delayed(const Duration(seconds: 8), () {
+      if (mounted) setState(() => _lama = true);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final auth = context.watch<AuthProvider>();
+    if (auth.userData != null) return const MainScreen();
+    return Scaffold(
+      body: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const CircularProgressIndicator(),
+            if (_lama) ...[
+              const SizedBox(height: 16),
+              const Text(
+                'Profil belum dapat dimuat.\nPeriksa koneksi internet.',
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 8),
+              FilledButton(
+                onPressed: () => auth.loadUserData(),
+                child: const Text('Coba lagi'),
+              ),
+              TextButton(
+                onPressed: () => auth.logout(),
+                child: const Text('Keluar'),
+              ),
+            ],
+          ],
+        ),
+      ),
     );
   }
 }

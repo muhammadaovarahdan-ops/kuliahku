@@ -1,4 +1,4 @@
-import 'package:firebase_auth/firebase_auth.dart' hide AuthProvider;
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import '../models/user_model.dart';
 import '../services/auth_service.dart';
@@ -13,6 +13,7 @@ class AuthProvider extends ChangeNotifier {
   bool get loading => _loading;
   String? get error => _error;
   UserModel? get userData => _userData;
+  bool get isDosen => _userData?.isDosen ?? false;
   Stream<User?> get authState => _service.authState;
 
   Future<bool> login(String email, String password) async {
@@ -30,10 +31,11 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  Future<bool> register(String nama, String email, String password) async {
+  Future<bool> register(
+      String nama, String email, String password, String role) async {
     _setLoading(true);
     try {
-      await _service.register(nama, email, password);
+      await _service.register(nama, email, password, role);
       await loadUserData();
       _error = null;
       return true;
@@ -47,9 +49,15 @@ class AuthProvider extends ChangeNotifier {
 
   Future<void> loadUserData() async {
     final user = _service.currentUser;
-    if (user != null) {
-      _userData = await _service.getUserData(user.uid);
-      notifyListeners();
+    if (user == null) return;
+    try {
+      final data = await _service.getUserData(user.uid);
+      if (data != null) {
+        _userData = data;
+        notifyListeners();
+      }
+    } catch (_) {
+      // dibiarkan: layar pemuat akan menawarkan "Coba lagi"
     }
   }
 

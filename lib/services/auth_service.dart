@@ -9,7 +9,8 @@ class AuthService {
   Stream<User?> get authState => _auth.authStateChanges();
   User? get currentUser => _auth.currentUser;
 
-  Future<void> register(String nama, String email, String password) async {
+  Future<void> register(
+      String nama, String email, String password, String role) async {
     final cred = await _auth.createUserWithEmailAndPassword(
       email: email,
       password: password,
@@ -18,6 +19,7 @@ class AuthService {
       uid: cred.user!.uid,
       nama: nama,
       email: email,
+      role: role,
     );
     await _db.collection('users').doc(user.uid).set(user.toMap());
   }

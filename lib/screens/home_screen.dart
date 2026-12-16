@@ -8,6 +8,7 @@ import '../providers/course_provider.dart';
 import '../providers/schedule_provider.dart';
 import '../providers/task_provider.dart';
 import '../utils/format_util.dart';
+import 'profile_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -41,7 +42,17 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     final nama = context.watch<AuthProvider>().userData?.nama ?? '';
     return Scaffold(
-      appBar: AppBar(title: const Text('KuliahKu')),
+            appBar: AppBar(
+        title: const Text('KuliahKu'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.account_circle),
+            tooltip: 'Profil',
+            onPressed: () => Navigator.push(context,
+                MaterialPageRoute(builder: (_) => const ProfileScreen())),
+          ),
+        ],
+      ),
       body: StreamBuilder<List<CourseModel>>(
         stream: _courseStream,
         builder: (context, courseSnap) {
